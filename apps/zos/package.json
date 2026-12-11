@@ -19,6 +19,7 @@
     "@electric-sql/pglite": "0.6.3",
     "@zedtech/zedkit-ui": "2.1.1",
     "drizzle-orm": "0.45.4",
+    "lucide-react": "1.68.0",
     "next": "16.5.1",
     "postgres": "^3.4.7",
     "react": "19.3.1",

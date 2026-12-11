@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowRight, LayoutDashboard } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { RequestLink } from './RequestLink';
@@ -10,7 +11,11 @@ export function HomeAccess({ signedIn }: { signedIn: boolean }) {
   if (signedIn) {
     return (
       <div className="border-t border-[var(--zt-trait)] pt-4">
-        <Link href="/tableau-de-bord" className="text-[14px] font-medium text-[var(--zt-velours)] no-underline">Retour à mon tableau de bord →</Link>
+        <Link href="/tableau-de-bord" className="inline-flex min-h-[44px] items-center gap-2 text-[14px] font-medium text-[var(--zt-velours)] no-underline">
+          <LayoutDashboard aria-hidden size={17} strokeWidth={1.75} />
+          Retour à mon tableau de bord
+          <ArrowRight aria-hidden size={16} strokeWidth={1.75} />
+        </Link>
       </div>
     );
   }

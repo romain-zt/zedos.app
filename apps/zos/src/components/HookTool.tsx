@@ -1,6 +1,8 @@
 'use client';
 
 import { Button, Surface, Textarea } from '@zedtech/zedkit-ui';
+import { BookOpen, Check, Copy, Heart, Sparkles, Zap } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { EXAMPLES, HOOK_INPUT_MAX, HOOK_INPUT_MIN, HOOK_STYLE_LABELS, HOOK_STYLES, type HookResult, type HookStyle } from '@/lib/zos/hooks';
 import { AiNotice } from './AiNotice';
@@ -19,6 +21,12 @@ interface Props {
 const ERRORS: Record<string, string> = {
   quota_exceeded: 'Limite du jour atteinte. Elle revient demain à minuit (heure de Paris).',
   invalid_length: `Écrivez entre ${HOOK_INPUT_MIN} et ${HOOK_INPUT_MAX} caractères.`,
+};
+
+const STYLE_ICONS: Record<HookStyle, LucideIcon> = {
+  emotion: Heart,
+  direct: Zap,
+  recit: BookOpen,
 };
 
 const STYLE_HINTS: Record<HookStyle, string> = {
@@ -107,7 +115,7 @@ export function HookTool({ signedIn, initialQuota, title, labelledBy, compact = 
         <p className="zt-label" id={`${inputId}-style`}>Ton</p>
         <SegmentedPills
           label="Ton de l’accroche"
-          options={HOOK_STYLES.map((s) => ({ value: s, label: HOOK_STYLE_LABELS[s], hint: STYLE_HINTS[s] }))}
+          options={HOOK_STYLES.map((s) => ({ value: s, label: HOOK_STYLE_LABELS[s], hint: STYLE_HINTS[s], icon: STYLE_ICONS[s] }))}
           value={style}
           onChange={setStyle}
         />
@@ -115,6 +123,7 @@ export function HookTool({ signedIn, initialQuota, title, labelledBy, compact = 
 
       <div className="flex flex-col gap-3">
         <Button type="button" onClick={generate} disabled={busy || text.trim().length < HOOK_INPUT_MIN} className="zt-cta zt-press">
+          <Sparkles aria-hidden size={18} strokeWidth={1.75} />
           {busy ? 'Génération…' : 'Proposer une accroche'}
         </Button>
         <div className="flex items-start justify-between gap-3">
@@ -130,8 +139,9 @@ export function HookTool({ signedIn, initialQuota, title, labelledBy, compact = 
         <Surface variant="solid" elevation={0} radius="xl" as="article" aria-live="polite" className="flex flex-col gap-3 border-[var(--zt-trait)] bg-white p-5">
           <div className="flex items-center justify-between gap-3">
             <p className="zt-label zt-label-velours">{result.mode === 'ai' ? 'Proposition · Assistant IA' : 'Proposition · Mode démo'}</p>
-            <button type="button" onClick={copy} className="zt-press min-h-[36px] rounded-full border border-[var(--zt-trait)] px-3 text-[13px] font-medium text-[var(--zt-encre)] hover:border-[var(--zt-velours)]">
-              {copied ? 'Copié ✓' : 'Copier'}
+            <button type="button" onClick={copy} className="zt-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--zt-trait)] px-3 text-[13px] font-medium text-[var(--zt-encre)] hover:border-[var(--zt-velours)]">
+              {copied ? <Check aria-hidden size={14} strokeWidth={1.75} /> : <Copy aria-hidden size={14} strokeWidth={1.75} />}
+              {copied ? 'Copié' : 'Copier'}
             </button>
           </div>
           <p className="zt-display text-[20px] leading-[1.2]">{result.accroche}</p>

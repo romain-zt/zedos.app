@@ -1,6 +1,8 @@
 'use client';
 
 import { cn } from '@zedtech/zedkit-ui';
+import { Check, ChevronDown } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 /* Contrôles tactiles ZOS v2 : aucun <input type="radio|checkbox"> ni <select> natif. ARIA complet, cibles ≥ 44 px. */
@@ -18,9 +20,7 @@ export function CheckMark({ checked, locked = false }: { checked: boolean; locke
           : 'border-[var(--zt-encre)] bg-white text-transparent',
       )}
     >
-      <svg viewBox="0 0 20 20" className="h-[14px] w-[14px]" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4 10.5l4 4 8-9" />
-      </svg>
+      <Check aria-hidden size={15} strokeWidth={2.25} />
     </span>
   );
 }
@@ -29,6 +29,7 @@ export interface SegmentOption<T extends string> {
   value: T;
   label: string;
   hint?: string;
+  icon?: LucideIcon;
 }
 
 /** Sélecteur segmenté accessible (role="radiogroup", flèches gauche/droite). */
@@ -77,7 +78,10 @@ export function SegmentedPills<T extends string>({
               active ? 'border-[var(--zt-velours)] bg-[var(--zt-velours)] text-white' : 'border-[var(--zt-trait)] bg-white text-[var(--zt-encre)] hover:border-[var(--zt-gris)]',
             )}
           >
-            <span className="text-[15px] font-semibold leading-tight">{o.label}</span>
+            <span className="flex items-center gap-1.5 text-[15px] font-semibold leading-tight">
+              {o.icon ? <o.icon aria-hidden size={15} strokeWidth={1.75} className={active ? 'text-[var(--zt-bois-clair)]' : 'text-[var(--zt-velours)]'} /> : null}
+              {o.label}
+            </span>
             {o.hint ? <span className={cn('text-[11.5px] leading-tight', active ? 'text-white/75' : 'text-[var(--zt-gris)]')}>{o.hint}</span> : null}
           </button>
         );
@@ -170,9 +174,7 @@ export function Disclosure({ open, onToggle, children, controls }: { open: boole
   return (
     <button type="button" aria-expanded={open} aria-controls={controls} onClick={onToggle} className="zt-press flex min-h-[44px] w-full items-center justify-between gap-3 text-left text-[14px] font-medium text-[var(--zt-velours)]">
       <span>{children}</span>
-      <svg aria-hidden viewBox="0 0 20 20" className={cn('h-4 w-4 flex-none transition-transform', open && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M5 7.5l5 5 5-5" />
-      </svg>
+      <ChevronDown aria-hidden size={18} strokeWidth={1.75} className={cn('flex-none transition-transform', open && 'rotate-180')} />
     </button>
   );
 }

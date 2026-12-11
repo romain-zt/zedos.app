@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Input } from '@zedtech/zedkit-ui';
+import { Send } from 'lucide-react';
 import { useId, useState } from 'react';
 
 export function RequestLink() {
@@ -37,6 +38,7 @@ export function RequestLink() {
         className="h-12 rounded-[12px] border-[var(--zt-trait)] bg-white px-4 text-[16px]"
       />
       <Button type="submit" disabled={busy} className="zt-cta zt-press">
+        <Send aria-hidden size={17} strokeWidth={1.75} />
         {busy ? 'Envoi…' : 'Recevoir un lien d’accès'}
       </Button>
       <p className="text-[12.5px] text-[var(--zt-gris)]">Lien valable 30 minutes, utilisable une seule fois.</p>

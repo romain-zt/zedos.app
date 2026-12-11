@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Surface } from '@zedtech/zedkit-ui';
+import { Clock, Download, LogOut, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { NOTHING_TO_FIX } from '@/lib/zos/constats';
@@ -161,7 +162,10 @@ export function Dashboard({ initial }: { initial: DashboardData }) {
                     <p className="text-[15px] leading-snug text-[var(--zt-encre)]">{c.text}</p>
                   </div>
                   <div className="rounded-r-[10px] border-l-[3px] border-[var(--zt-velours)] bg-[var(--zt-etabli)] px-3.5 py-2.5">
-                    <p className="zt-label zt-label-velours">Test · {c.testDuration}</p>
+                    <p className="zt-label zt-label-velours flex items-center gap-1.5">
+                      <Clock aria-hidden size={13} strokeWidth={1.75} />
+                      Test · {c.testDuration}
+                    </p>
                     <p className="mt-1 text-[14px] leading-snug text-[var(--zt-encre-douce)]">{c.test}</p>
                   </div>
                 </Surface>
@@ -181,12 +185,15 @@ export function Dashboard({ initial }: { initial: DashboardData }) {
             Recevoir les conseils et offres de Romain P. (ZED TECH) par e-mail <span className="text-[var(--zt-gris)]">· facultatif</span>
           </ToggleSwitch>
           <a href="/api/account/export" download className="zt-press flex min-h-[52px] items-center justify-between text-[15px] text-[var(--zt-encre)] no-underline">
-            Exporter mes données <span className="font-[family-name:var(--font-mono)] text-[12px] text-[var(--zt-gris)]">JSON ↓</span>
+            <span className="inline-flex items-center gap-2.5"><Download aria-hidden size={17} strokeWidth={1.75} className="text-[var(--zt-velours)]" />Exporter mes données</span>
+            <span className="font-[family-name:var(--font-mono)] text-[12px] text-[var(--zt-gris)]">JSON</span>
           </a>
-          <button type="button" onClick={logout} className="zt-press flex min-h-[52px] items-center text-left text-[15px] text-[var(--zt-encre)]">
+          <button type="button" onClick={logout} className="zt-press flex min-h-[52px] items-center gap-2.5 text-left text-[15px] text-[var(--zt-encre)]">
+            <LogOut aria-hidden size={17} strokeWidth={1.75} className="text-[var(--zt-velours)]" />
             Me déconnecter
           </button>
           <Button type="button" variant="ghost" onClick={deleteAccount} className="h-auto min-h-[52px] justify-start rounded-none px-0 text-[15px] font-normal text-[var(--zt-rouge)] hover:bg-transparent">
+            <Trash2 aria-hidden size={17} strokeWidth={1.75} className="mr-2.5" />
             Supprimer mon compte et mes données
           </Button>
         </div>

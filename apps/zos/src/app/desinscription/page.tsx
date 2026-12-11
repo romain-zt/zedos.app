@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Surface } from '@zedtech/zedkit-ui';
+import { MailX, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export default function UnsubscribePage() {
@@ -28,8 +29,9 @@ export default function UnsubscribePage() {
           <p role="status" className="text-[15px] text-[var(--zt-encre)]">{done}</p>
         ) : (
           <div className="flex flex-col gap-3">
-            <Button type="button" onClick={() => act('unsubscribe')} disabled={!token} className="zt-cta zt-press">Ne plus recevoir d’e-mails</Button>
+            <Button type="button" onClick={() => act('unsubscribe')} disabled={!token} className="zt-cta zt-press"><MailX aria-hidden size={17} strokeWidth={1.75} />Ne plus recevoir d’e-mails</Button>
             <Button type="button" variant="ghost" onClick={() => act('delete')} disabled={!token} className="min-h-[48px] text-[15px] text-[var(--zt-rouge)]">
+              <Trash2 aria-hidden size={17} strokeWidth={1.75} className="mr-2" />
               Supprimer mon compte et mes données
             </Button>
           </div>

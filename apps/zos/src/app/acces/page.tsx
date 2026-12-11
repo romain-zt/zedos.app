@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Surface } from '@zedtech/zedkit-ui';
+import { ArrowRight, KeyRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { RequestLink } from '@/components/RequestLink';
@@ -45,7 +46,10 @@ export default function AccessPage() {
     <div className="flex min-h-[62dvh] items-center">
       <Surface variant="solid" elevation={1} radius="2xl" className="flex w-full flex-col gap-6 border-[var(--zt-trait)] bg-white px-6 py-8">
         <div className="flex flex-col gap-3">
-          <p className="zt-label">{hasLink ? 'Lien d’accès' : 'Nouveau lien'}</p>
+          <p className="zt-label flex items-center gap-1.5">
+            <KeyRound aria-hidden size={14} strokeWidth={1.75} />
+            {hasLink ? 'Lien d’accès' : 'Nouveau lien'}
+          </p>
           <h1 className="zt-display text-[28px] leading-[1.08]">Votre tableau de bord est prêt</h1>
           {!ready ? (
             <p className="text-[15px] text-[var(--zt-gris)]">Lecture du lien…</p>
@@ -61,6 +65,7 @@ export default function AccessPage() {
           <div className="flex flex-col gap-3">
             <Button type="button" onClick={open} disabled={state === 'busy'} className="zt-cta zt-press">
               {state === 'busy' ? 'Ouverture…' : 'Ouvrir mon tableau de bord'}
+              {state === 'busy' ? null : <ArrowRight aria-hidden size={18} strokeWidth={1.75} />}
             </Button>
             <p className="text-center text-[12.5px] text-[var(--zt-gris)]">Ce lien ne fonctionne qu’une fois.</p>
           </div>

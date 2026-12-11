@@ -87,7 +87,7 @@ export function demoHook(input: string, style: HookStyle): HookResult {
   const by: Record<HookStyle, { accroche: string; chapeau: string }> = {
     emotion: { accroche: `Le petit moment qu’on attend dans la journée : ${lower}.`, chapeau: `${s}. Pensé pour durer, montré tel qu’il est, sans retouche.` },
     direct: { accroche: `${s} : ce que vous recevez, en clair, avant de commander.`, chapeau: 'Prix et livraison visibles dès la fiche produit. Vous savez ce que vous payez avant le panier.' },
-    recit: { accroche: `Avant, on cherchait longtemps. Depuis, il y a ${lower}.`, chapeau: `${s}. L’histoire tient en une phrase : un besoin, une réponse simple.` },
+    recit: { accroche: `Avant, on cherchait. Aujourd’hui, on a trouvé : ${lower}.`, chapeau: `${s}. Une histoire simple, en une phrase : un besoin, puis la bonne réponse.` },
   };
   return { ...sanitizeHook(by[style]), mode: 'demo' };
 }
