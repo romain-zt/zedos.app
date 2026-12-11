@@ -2,24 +2,30 @@
 
 import { Button, Surface } from '@zedtech/zedkit-ui';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RequestLink } from '@/components/RequestLink';
+import { readTokenFromHash } from '@/lib/zos/access-hash';
 
 /**
  * Le jeton est lu dans le fragment (#token=…), jamais envoyé par un GET :
  * un antivirus qui « visite » le lien ne peut pas le consommer. Seul le clic explicite (POST) l'utilise.
+ *
+ * React Strict Mode (next dev) exécute l'effet deux fois : le jeton est d'abord mis à l'abri dans une ref,
+ * puis seulement le fragment est effacé. Au second passage, on relit la ref au lieu du fragment déjà vidé.
  */
 export default function AccessPage() {
   const router = useRouter();
+  const tokenRef = useRef<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
 
   useEffect(() => {
-    const t = new URLSearchParams(window.location.hash.slice(1)).get('token');
-    // Lecture unique du fragment au montage (API navigateur, indisponible au rendu serveur).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setToken(t);
-    if (t) window.history.replaceState(null, '', window.location.pathname);
+    if (tokenRef.current === null) tokenRef.current = readTokenFromHash(window.location.hash);
+    // Lecture du fragment au montage (API navigateur, indisponible au rendu serveur).
+    setToken(tokenRef.current);
+    setReady(true);
+    if (tokenRef.current && window.location.hash) window.history.replaceState(null, '', window.location.pathname);
   }, []);
 
   async function open() {
@@ -33,20 +39,34 @@ export default function AccessPage() {
     setState('error');
   }
 
+  const hasLink = Boolean(token) && state !== 'error';
+
   return (
-    <Surface variant="solid" elevation={1} radius="xl" padding="card" className="flex flex-col gap-4">
-      <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold">Votre tableau de bord</h1>
-      {token && state !== 'error' ? (
-        <>
-          <p>Votre score et vos 3 priorités sont déjà dedans. Ce lien ne fonctionne qu’une fois.</p>
-          <Button type="button" onClick={open} disabled={state === 'busy'}>Ouvrir mon tableau de bord</Button>
-        </>
-      ) : (
-        <>
-          <p>{state === 'error' ? 'Ce lien a déjà servi ou a expiré.' : 'Aucun lien d’accès détecté.'} Recevez-en un nouveau (valable 30 minutes) :</p>
-          <RequestLink />
-        </>
-      )}
-    </Surface>
+    <div className="flex min-h-[62dvh] items-center">
+      <Surface variant="solid" elevation={1} radius="2xl" className="flex w-full flex-col gap-6 border-[var(--zt-trait)] bg-white px-6 py-8">
+        <div className="flex flex-col gap-3">
+          <p className="zt-label">{hasLink ? 'Lien d’accès' : 'Nouveau lien'}</p>
+          <h1 className="zt-display text-[28px] leading-[1.08]">Votre tableau de bord est prêt</h1>
+          {!ready ? (
+            <p className="text-[15px] text-[var(--zt-gris)]">Lecture du lien…</p>
+          ) : hasLink ? (
+            <p className="text-[15px] leading-relaxed text-[var(--zt-encre-douce)]">Votre score et vos 3 priorités sont déjà dedans.</p>
+          ) : (
+            <p className="text-[15px] leading-relaxed text-[var(--zt-encre-douce)]">
+              {state === 'error' ? 'Ce lien a déjà servi ou a expiré.' : 'Aucun lien d’accès détecté.'} Recevez-en un nouveau.
+            </p>
+          )}
+        </div>
+        {ready && hasLink ? (
+          <div className="flex flex-col gap-3">
+            <Button type="button" onClick={open} disabled={state === 'busy'} className="zt-cta zt-press">
+              {state === 'busy' ? 'Ouverture…' : 'Ouvrir mon tableau de bord'}
+            </Button>
+            <p className="text-center text-[12.5px] text-[var(--zt-gris)]">Ce lien ne fonctionne qu’une fois.</p>
+          </div>
+        ) : null}
+        {ready && !hasLink ? <RequestLink /> : null}
+      </Surface>
+    </div>
   );
 }

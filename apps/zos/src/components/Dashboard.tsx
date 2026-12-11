@@ -1,18 +1,37 @@
 'use client';
 
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Checkbox, ProgressBar, Surface, Switch } from '@zedtech/zedkit-ui';
+import { Button, Surface } from '@zedtech/zedkit-ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { NOTHING_TO_FIX } from '@/lib/zos/constats';
-import { LEVEL_LABELS, LEVEL_TEXTS, SCORE_EXPLANATION } from '@/lib/zos/scoring';
+import { LEVEL_LABELS, LEVEL_TEXTS, SCORE_EXPLANATION, type Level } from '@/lib/zos/scoring';
 import type { DashboardData } from '@/server/service';
 import { HookTool } from './HookTool';
+import { Disclosure, SectionLabel, StepRow, ToggleSwitch } from './ui/controls';
+
+const LEVEL_STYLE: Record<Level, { dot: string; bar: string }> = {
+  solide: { dot: 'bg-[var(--zt-velours)]', bar: 'bg-[var(--zt-velours)]' },
+  en_route: { dot: 'bg-[var(--zt-bois-clair)]', bar: 'bg-[var(--zt-velours)]' },
+  renforcer: { dot: 'bg-[var(--zt-bois)]', bar: 'bg-[var(--zt-bois)]' },
+  non_note: { dot: 'bg-[var(--zt-trait)]', bar: 'bg-[var(--zt-trait)]' },
+};
+
+function Section({ n, title, id, children }: { n: number; title: string; id: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex scroll-mt-20 flex-col gap-4" id={`${id}-section`}>
+      <SectionLabel n={n} id={id}>{title}</SectionLabel>
+      {children}
+    </section>
+  );
+}
 
 export function Dashboard({ initial }: { initial: DashboardData }) {
   const router = useRouter();
   const [data, setData] = useState(initial);
   const [marketing, setMarketing] = useState(initial.account.marketingOptIn);
   const [error, setError] = useState<string | null>(null);
+  const [allSteps, setAllSteps] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
 
   async function toggle(stepKey: number, done: boolean) {
     setError(null);
@@ -42,93 +61,139 @@ export function Dashboard({ initial }: { initial: DashboardData }) {
   }
 
   const s = data.score;
+  // Étapes visibles : faites + la prochaine à faire ; le reste se déplie.
+  const nextIndex = data.steps.findIndex((st) => !st.done);
+  const visibleCount = allSteps ? data.steps.length : Math.max(nextIndex + 1, 4);
+  const hidden = data.steps.length - visibleCount;
+
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold">
-        {data.account.firstName ? `${data.account.firstName}, votre boutique étape par étape` : 'Votre boutique, étape par étape'}
-      </h1>
+    <div className="flex flex-col gap-11">
+      <header className="flex flex-col gap-2">
+        <p className="zt-label">Avant-première · Du clic à la commande</p>
+        <h1 className="zt-display text-[28px] leading-[1.08]">
+          {data.account.firstName ? `${data.account.firstName}, votre boutique étape par étape` : 'Votre boutique, étape par étape'}
+        </h1>
+      </header>
 
-      <Surface variant="solid" elevation={1} radius="xl" padding="card" as="section" aria-labelledby="progress-title" className="flex flex-col gap-3">
-        <h2 id="progress-title" className="font-semibold">{data.doneCount} étapes sur 10 faites</h2>
-        <ProgressBar value={data.doneCount} max={10} label="Progression du parcours Du clic à la commande" />
-        <ul className="flex flex-col gap-2">
+      <Section n={1} title="Progression" id="progress">
+        <div className="flex items-end justify-between gap-4">
+          <p className="zt-display text-[40px] leading-none">
+            {data.doneCount}<span className="text-[22px] text-[var(--zt-gris)]">/10</span>
+          </p>
+          <p className="pb-1 text-[14px] text-[var(--zt-gris)]">étapes faites</p>
+        </div>
+        <div className="flex gap-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={10} aria-valuenow={data.doneCount} aria-label="Progression du parcours Du clic à la commande">
           {data.steps.map((st) => (
-            <li key={st.key} className="flex items-start gap-3">
-              <Checkbox
-                id={`step-${st.key}`}
-                checked={st.done}
-                disabled={st.locked}
-                onCheckedChange={(v) => toggle(st.key, v === true)}
-                aria-describedby={st.locked ? `step-${st.key}-lock` : undefined}
-              />
-              <label htmlFor={`step-${st.key}`} className={st.done ? 'text-sm' : 'text-sm text-[var(--color-grey)]'}>
-                {st.key}. {st.label}
-                {st.locked ? <span id={`step-${st.key}-lock`} className="ml-2 font-mono text-[11px] text-[var(--color-grey)]">fait (diagnostic)</span> : null}
-              </label>
-            </li>
+            <span key={st.key} className={`h-2.5 flex-1 rounded-[3px] ${st.done ? 'bg-[var(--zt-velours)]' : 'border border-[var(--zt-trait)] bg-white'}`} />
           ))}
-        </ul>
-        {error ? <p role="alert" className="text-sm">{error}</p> : null}
-      </Surface>
+        </div>
+        <div className="flex flex-col divide-y divide-[var(--zt-trait)]" id="steps-list">
+          {data.steps.slice(0, visibleCount).map((st) => (
+            <StepRow key={st.key} index={st.key} label={st.label} checked={st.done} locked={st.locked} onToggle={(v) => toggle(st.key, v)} />
+          ))}
+        </div>
+        {hidden > 0 || allSteps ? (
+          <Disclosure open={allSteps} onToggle={() => setAllSteps((v) => !v)} controls="steps-list">
+            {allSteps ? 'Réduire la liste' : `Voir les ${hidden} étapes suivantes`}
+          </Disclosure>
+        ) : null}
+        {error ? <p role="alert" className="text-[14px] text-[var(--zt-rouge)]">{error}</p> : null}
+      </Section>
 
-      {s ? (
-        <Card>
-          <CardHeader><CardTitle>Votre score, étape par étape</CardTitle></CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {Object.values(s.pillars).map((p) => (
-              <div key={p.pillar} className="flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span>{p.label} : <strong>{p.points} sur {p.max}</strong></span>
-                  <Badge variant={p.level === 'solide' ? 'soft-success' : p.level === 'en_route' ? 'soft-info' : 'soft-warning'}>{LEVEL_LABELS[p.level]}</Badge>
+      <Section n={2} title="Score par pilier" id="score">
+        {s ? (
+          <>
+            <div className="grid grid-cols-3 gap-2">
+              {Object.values(s.pillars).map((p) => {
+                const pct = p.max > 0 ? Math.round((p.points / p.max) * 100) : 0;
+                const st = LEVEL_STYLE[p.level];
+                return (
+                  <Surface key={p.pillar} variant="solid" elevation={0} radius="xl" className="flex min-w-0 flex-col gap-2 border-[var(--zt-trait)] bg-white px-3 py-3">
+                    <span className="min-h-[34px] text-[12.5px] font-medium leading-tight text-[var(--zt-encre)]">{p.label}</span>
+                    <span className="zt-display text-[24px] leading-none">
+                      {p.points}<span className="text-[14px] text-[var(--zt-gris)]">/{p.max}</span>
+                    </span>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--zt-etabli)]" aria-hidden>
+                      <div className={`h-full rounded-full ${st.bar}`} style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="flex items-center gap-1.5 text-[11.5px] leading-tight text-[var(--zt-gris)]">
+                      <span aria-hidden className={`h-1.5 w-1.5 flex-none rounded-full ${st.dot}`} />
+                      {LEVEL_LABELS[p.level]}
+                    </span>
+                  </Surface>
+                );
+              })}
+            </div>
+            <div className="border-t border-[var(--zt-trait)]">
+              <Disclosure open={howOpen} onToggle={() => setHowOpen((v) => !v)} controls="score-how">
+                Comment ce score est calculé
+              </Disclosure>
+              {howOpen ? (
+                <div id="score-how" className="flex flex-col gap-3 pb-2 text-[14px] leading-relaxed text-[var(--zt-encre-douce)]">
+                  <p>{SCORE_EXPLANATION}</p>
+                  <ul className="flex flex-col gap-2">
+                    {(['renforcer', 'en_route', 'solide'] as const).map((l) => (
+                      <li key={l} className="flex gap-2">
+                        <span aria-hidden className={`mt-2 h-2 w-2 flex-none rounded-full ${LEVEL_STYLE[l].dot}`} />
+                        <span><strong className="text-[var(--zt-encre)]">{LEVEL_LABELS[l]}.</strong> {LEVEL_TEXTS[l]}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="text-xs text-[var(--color-grey)]">{LEVEL_TEXTS[p.level]}</p>
-              </div>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <p className="text-[15px]">Aucune réponse à l’étude n’est rattachée à ce compte.</p>
+        )}
+      </Section>
+
+      <Section n={3} title="Par où commencer" id="priorities">
+        {data.constats.length === 0 ? (
+          <p className="text-[15px]">{NOTHING_TO_FIX}</p>
+        ) : (
+          <ol className="flex flex-col gap-3">
+            {data.constats.map((c, i) => (
+              <li key={c.questionId}>
+                <Surface variant="solid" elevation={0} radius="xl" as="article" className="flex flex-col gap-3 border-[var(--zt-trait)] bg-white p-4">
+                  <div className="flex gap-3">
+                    <span className="font-[family-name:var(--font-mono)] text-[13px] font-semibold text-[var(--zt-bois-texte)]">{String(i + 1).padStart(2, '0')}</span>
+                    <p className="text-[15px] leading-snug text-[var(--zt-encre)]">{c.text}</p>
+                  </div>
+                  <div className="rounded-r-[10px] border-l-[3px] border-[var(--zt-velours)] bg-[var(--zt-etabli)] px-3.5 py-2.5">
+                    <p className="zt-label zt-label-velours">Test · {c.testDuration}</p>
+                    <p className="mt-1 text-[14px] leading-snug text-[var(--zt-encre-douce)]">{c.test}</p>
+                  </div>
+                </Surface>
+              </li>
             ))}
-            <details className="text-sm">
-              <summary className="cursor-pointer">Comment ce score est calculé</summary>
-              <p className="mt-2 text-[var(--color-grey)]">{SCORE_EXPLANATION}</p>
-            </details>
-          </CardContent>
-        </Card>
-      ) : (
-        <p className="text-sm">Aucune réponse à l’étude n’est rattachée à ce compte.</p>
-      )}
+          </ol>
+        )}
+      </Section>
 
-      <Card>
-        <CardHeader><CardTitle>Par où commencer</CardTitle></CardHeader>
-        <CardContent>
-          {data.constats.length === 0 ? (
-            <p className="text-sm">{NOTHING_TO_FIX}</p>
-          ) : (
-            <ol className="flex flex-col gap-3">
-              {data.constats.map((c, i) => (
-                <li key={c.questionId} className="text-sm">
-                  <p><strong>{i + 1}.</strong> {c.text}</p>
-                  <p className="text-[var(--color-grey)]"><em>Test {c.testDuration}</em> : {c.test}</p>
-                </li>
-              ))}
-            </ol>
-          )}
-        </CardContent>
-      </Card>
+      <Section n={4} title="Générateur d’accroches" id="generator">
+        <HookTool signedIn compact initialQuota={data.quota} labelledBy="generator" />
+      </Section>
 
-      <HookTool signedIn initialQuota={data.quota} />
-
-      <Surface variant="solid" elevation={0} radius="xl" padding="card" as="section" aria-labelledby="account-title" className="flex flex-col gap-4">
-        <h2 id="account-title" className="font-semibold">Mon compte et mes données</h2>
-        <div className="flex items-start gap-3">
-          <Switch id="marketing" checked={marketing} onCheckedChange={toggleMarketing} />
-          <label htmlFor="marketing" className="text-sm">Je souhaite recevoir les conseils et offres de Romain P., de ZED TECH, par e-mail. (Facultatif.)</label>
+      <Section n={5} title="Votre compte" id="account">
+        <div className="flex flex-col divide-y divide-[var(--zt-trait)] border-y border-[var(--zt-trait)]">
+          <ToggleSwitch id="marketing" checked={marketing} onChange={toggleMarketing}>
+            Recevoir les conseils et offres de Romain P. (ZED TECH) par e-mail <span className="text-[var(--zt-gris)]">· facultatif</span>
+          </ToggleSwitch>
+          <a href="/api/account/export" download className="zt-press flex min-h-[52px] items-center justify-between text-[15px] text-[var(--zt-encre)] no-underline">
+            Exporter mes données <span className="font-[family-name:var(--font-mono)] text-[12px] text-[var(--zt-gris)]">JSON ↓</span>
+          </a>
+          <button type="button" onClick={logout} className="zt-press flex min-h-[52px] items-center text-left text-[15px] text-[var(--zt-encre)]">
+            Me déconnecter
+          </button>
+          <Button type="button" variant="ghost" onClick={deleteAccount} className="h-auto min-h-[52px] justify-start rounded-none px-0 text-[15px] font-normal text-[var(--zt-rouge)] hover:bg-transparent">
+            Supprimer mon compte et mes données
+          </Button>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button asChild variant="outline"><a href="/api/account/export" download>Exporter mes données (JSON)</a></Button>
-          <Button type="button" variant="destructive" onClick={deleteAccount}>Supprimer mon compte et mes données</Button>
-          <Button type="button" variant="ghost" onClick={logout}>Me déconnecter</Button>
-        </div>
-        <p className="text-xs text-[var(--color-grey)]">
+        <p className="text-[12.5px] leading-relaxed text-[var(--zt-gris)]">
           La suppression efface votre compte, vos étapes, vos générations et vos liens d’accès. Vos réponses au questionnaire restent dans l’étude sans aucun lien avec vous (commentaire libre et UTM effacés). Aucun pixel ni traceur sur cette app.
         </p>
-      </Surface>
+      </Section>
     </div>
   );
 }

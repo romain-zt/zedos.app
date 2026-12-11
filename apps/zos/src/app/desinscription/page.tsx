@@ -18,16 +18,23 @@ export default function UnsubscribePage() {
   }
 
   return (
-    <Surface variant="solid" elevation={1} radius="xl" padding="card" className="flex flex-col gap-4">
-      <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold">Vos e-mails et vos données</h1>
-      {done ? (
-        <p role="status">{done}</p>
-      ) : (
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button type="button" variant="secondary" onClick={() => act('unsubscribe')} disabled={!token}>Ne plus recevoir d’e-mails</Button>
-          <Button type="button" variant="destructive" onClick={() => act('delete')} disabled={!token}>Supprimer mon compte et mes données</Button>
+    <div className="flex min-h-[62dvh] items-center">
+      <Surface variant="solid" elevation={1} radius="2xl" className="flex w-full flex-col gap-6 border-[var(--zt-trait)] bg-white px-6 py-8">
+        <div className="flex flex-col gap-3">
+          <p className="zt-label">Vos e-mails et vos données</p>
+          <h1 className="zt-display text-[26px] leading-[1.1]">Vous gardez la main</h1>
         </div>
-      )}
-    </Surface>
+        {done ? (
+          <p role="status" className="text-[15px] text-[var(--zt-encre)]">{done}</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <Button type="button" onClick={() => act('unsubscribe')} disabled={!token} className="zt-cta zt-press">Ne plus recevoir d’e-mails</Button>
+            <Button type="button" variant="ghost" onClick={() => act('delete')} disabled={!token} className="min-h-[48px] text-[15px] text-[var(--zt-rouge)]">
+              Supprimer mon compte et mes données
+            </Button>
+          </div>
+        )}
+      </Surface>
+    </div>
   );
 }

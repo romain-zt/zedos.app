@@ -1,10 +1,16 @@
 import { AI_ACT_NOTICE } from '@/lib/zos/hooks';
 
-export function AiNotice() {
+/** Badge 1 ligne (AI Act art. 50). Le texte complet reste lisible par les lecteurs d'écran et au survol. */
+export function AiNotice({ full = false }: { full?: boolean }) {
   return (
-    <p role="note" className="flex items-start gap-2 text-xs text-[var(--color-grey)]">
-      <span aria-hidden className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--color-velvet)] text-[10px] font-bold text-white">IA</span>
-      <span>{AI_ACT_NOTICE}</span>
+    <p role="note" title={AI_ACT_NOTICE} className="flex items-start gap-2 text-[12.5px] leading-snug text-[var(--zt-gris)]">
+      <span aria-hidden className="mt-px inline-flex h-[18px] flex-none items-center rounded-full bg-[var(--zt-velours)] px-1.5 font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-wide text-white">IA</span>
+      {full ? <span>{AI_ACT_NOTICE}</span> : (
+        <>
+          <span aria-hidden>Assistant IA · textes générés automatiquement (AI Act art. 50)</span>
+          <span className="sr-only">{AI_ACT_NOTICE}</span>
+        </>
+      )}
     </p>
   );
 }

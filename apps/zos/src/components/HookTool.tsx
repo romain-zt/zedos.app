@@ -1,21 +1,33 @@
 'use client';
 
-import { Badge, Button, Card, CardContent, OptionCards, Surface, Textarea } from '@zedtech/zedkit-ui';
+import { Button, Surface, Textarea } from '@zedtech/zedkit-ui';
 import { useId, useState } from 'react';
-import { EXAMPLES, HOOK_INPUT_MAX, HOOK_STYLE_LABELS, HOOK_STYLES, type HookResult, type HookStyle } from '@/lib/zos/hooks';
+import { EXAMPLES, HOOK_INPUT_MAX, HOOK_INPUT_MIN, HOOK_STYLE_LABELS, HOOK_STYLES, type HookResult, type HookStyle } from '@/lib/zos/hooks';
 import { AiNotice } from './AiNotice';
+import { SegmentedPills } from './ui/controls';
 
 interface Props {
   signedIn: boolean;
   initialQuota?: { used: number; limit: number } | undefined;
+  /** Titre visible (accueil) ; absent dans le tableau de bord où la section porte déjà son étiquette. */
+  title?: string;
+  labelledBy?: string;
+  /** Version resserrée pour le tableau de bord. */
+  compact?: boolean;
 }
 
 const ERRORS: Record<string, string> = {
   quota_exceeded: 'Limite du jour atteinte. Elle revient demain à minuit (heure de Paris).',
-  invalid_length: `Écrivez entre 8 et ${HOOK_INPUT_MAX} caractères.`,
+  invalid_length: `Écrivez entre ${HOOK_INPUT_MIN} et ${HOOK_INPUT_MAX} caractères.`,
 };
 
-export function HookTool({ signedIn, initialQuota }: Props) {
+const STYLE_HINTS: Record<HookStyle, string> = {
+  emotion: 'Un moment vécu',
+  direct: 'Le bénéfice d’abord',
+  recit: 'Avant, après',
+};
+
+export function HookTool({ signedIn, initialQuota, title, labelledBy, compact = false }: Props) {
   const inputId = useId();
   const [text, setText] = useState('');
   const [style, setStyle] = useState<HookStyle>('direct');
@@ -24,10 +36,12 @@ export function HookTool({ signedIn, initialQuota }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [quota, setQuota] = useState(initialQuota);
   const [redactions, setRedactions] = useState(0);
+  const [copied, setCopied] = useState(false);
 
   async function generate() {
     setBusy(true);
     setError(null);
+    setCopied(false);
     try {
       const res = await fetch('/api/tools/hooks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, style }) });
       const data = (await res.json()) as { result?: HookResult; quota?: { used: number; limit: number }; redactions?: number; error?: string };
@@ -45,70 +59,96 @@ export function HookTool({ signedIn, initialQuota }: Props) {
     }
   }
 
+  async function copy() {
+    if (!result) return;
+    try {
+      await navigator.clipboard.writeText(`${result.accroche}\n\n${result.chapeau}`);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   return (
-    <Surface variant="solid" elevation={1} radius="xl" padding="card" as="section" aria-labelledby={`${inputId}-title`} className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id={`${inputId}-title`} className="font-[family-name:var(--font-display)] text-lg font-semibold">Accroche et chapeau</h2>
-        <div className="flex items-center gap-2">
-          <Badge variant="soft-info">Assistant IA</Badge>
-          {quota ? <Badge variant="soft-neutral">{quota.used}/{quota.limit} aujourd’hui</Badge> : null}
+    <div className={compact ? 'flex flex-col gap-4' : 'flex flex-col gap-5'} role="group" aria-labelledby={labelledBy}>
+      {title ? (
+        <div className="flex flex-col gap-2">
+          <h1 className="zt-display text-[28px] leading-[1.08]">{title}</h1>
+          <p className="text-[15px] leading-snug text-[var(--zt-gris)]">Décrivez votre produit, choisissez un ton.</p>
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-2.5">
+        <label htmlFor={inputId} className="sr-only">Décrivez votre produit ou votre pub</label>
+        <Textarea
+          id={inputId}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={HOOK_INPUT_MAX}
+          rows={4}
+          placeholder="Ex. : bougies coulées à la main, cire de colza, 40 h de combustion…"
+          className={compact ? 'zt-textarea zt-textarea-compact' : 'zt-textarea'}
+        />
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Exemples à essayer">
+          {EXAMPLES.map((ex) => (
+            <button
+              key={ex.label}
+              type="button"
+              onClick={() => setText(ex.input)}
+              className="zt-press inline-flex min-h-[36px] items-center rounded-full border border-[var(--zt-trait)] bg-white px-3.5 text-[13.5px] text-[var(--zt-velours)] hover:border-[var(--zt-velours)]"
+            >
+              {ex.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      <label htmlFor={inputId} className="text-sm font-medium">Collez l’URL ou décrivez votre produit / pub</label>
-      <Textarea
-        id={inputId}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        maxLength={HOOK_INPUT_MAX}
-        rows={4}
-        placeholder="Ex. : Bougies parfumées coulées à la main, cire de colza, 40 h de combustion."
-      />
-      <p className="text-xs text-[var(--color-grey)]">
-        Avant l’envoi, les e-mails et numéros de téléphone sont retirés automatiquement. Une URL n’est pas visitée : décrivez le produit pour un meilleur résultat.
-        {signedIn ? ' Vos générations sont conservées 90 jours, exportables et supprimables.' : ' Sans compte, rien de ce que vous écrivez n’est conservé.'}
-      </p>
-
-      <div className="flex flex-wrap gap-2" aria-label="Exemples">
-        {EXAMPLES.map((ex) => (
-          <Button key={ex.label} type="button" variant="outline" size="sm" onClick={() => setText(ex.input)}>
-            {ex.label}
-          </Button>
-        ))}
+      <div className="flex flex-col gap-2.5">
+        <p className="zt-label" id={`${inputId}-style`}>Ton</p>
+        <SegmentedPills
+          label="Ton de l’accroche"
+          options={HOOK_STYLES.map((s) => ({ value: s, label: HOOK_STYLE_LABELS[s], hint: STYLE_HINTS[s] }))}
+          value={style}
+          onChange={setStyle}
+        />
       </div>
 
-      <OptionCards
-        label="Style"
-        options={HOOK_STYLES.map((s) => ({ id: s, title: HOOK_STYLE_LABELS[s] }))}
-        selected={[style]}
-        onChange={(ids) => {
-          const next = ids.find((id) => id !== style) ?? ids[0];
-          if (next && (HOOK_STYLES as readonly string[]).includes(next)) setStyle(next as HookStyle);
-        }}
-        className="grid grid-cols-3 gap-2"
-      />
+      <div className="flex flex-col gap-3">
+        <Button type="button" onClick={generate} disabled={busy || text.trim().length < HOOK_INPUT_MIN} className="zt-cta zt-press">
+          {busy ? 'Génération…' : 'Proposer une accroche'}
+        </Button>
+        <div className="flex items-start justify-between gap-3">
+          <AiNotice />
+          {quota ? <span className="flex-none font-[family-name:var(--font-mono)] text-[11.5px] text-[var(--zt-gris)]">{quota.used}/{quota.limit} auj.</span> : null}
+        </div>
 
-      <AiNotice />
+      </div>
 
-      <Button type="button" onClick={generate} disabled={busy || text.trim().length < 8}>
-        {busy ? 'Génération…' : 'Proposer une accroche'}
-      </Button>
-
-      {error ? <p role="alert" className="text-sm text-[hsl(var(--destructive))]">{error}</p> : null}
+      {error ? <p role="alert" className="text-[14px] text-[var(--zt-rouge)]">{error}</p> : null}
 
       {result ? (
-        <Card size="sm" aria-live="polite">
-          <CardContent className="flex flex-col gap-2 pt-4">
-            <p className="font-mono text-[11px] uppercase tracking-wide text-[var(--color-grey)]">
-              {result.mode === 'ai' ? 'Proposition de l’assistant IA' : 'Mode démo (gabarit sans IA, modèle non branché)'}
-              {redactions > 0 ? ` · ${redactions} donnée(s) personnelle(s) retirée(s)` : ''}
-            </p>
-            <p className="text-base font-semibold">{result.accroche}</p>
-            <p className="text-sm">{result.chapeau}</p>
-            <p className="text-xs text-[var(--color-grey)]">{result.accroche.length} caractères dans l’accroche (125 visibles avant « Voir plus »).</p>
-          </CardContent>
-        </Card>
+        <Surface variant="solid" elevation={0} radius="xl" as="article" aria-live="polite" className="flex flex-col gap-3 border-[var(--zt-trait)] bg-white p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="zt-label zt-label-velours">{result.mode === 'ai' ? 'Proposition · Assistant IA' : 'Proposition · Mode démo'}</p>
+            <button type="button" onClick={copy} className="zt-press min-h-[36px] rounded-full border border-[var(--zt-trait)] px-3 text-[13px] font-medium text-[var(--zt-encre)] hover:border-[var(--zt-velours)]">
+              {copied ? 'Copié ✓' : 'Copier'}
+            </button>
+          </div>
+          <p className="zt-display text-[20px] leading-[1.2]">{result.accroche}</p>
+          <p className="text-[15px] leading-relaxed text-[var(--zt-encre-douce)]">{result.chapeau}</p>
+          <div className="zt-rule" aria-hidden />
+          <p className="text-[12.5px] leading-snug text-[var(--zt-gris)]">
+            {result.accroche.length}/125 caractères visibles avant « Voir plus ».
+            {result.mode === 'demo' ? ' Gabarit sans IA : modèle pas encore branché.' : ''}
+            {redactions > 0 ? ` ${redactions} donnée(s) personnelle(s) retirée(s).` : ''}
+          </p>
+        </Surface>
       ) : null}
-    </Surface>
+
+      <p className="text-[12.5px] leading-snug text-[var(--zt-gris)]">
+        E-mails et téléphones retirés avant l’envoi. Une URL n’est pas visitée.
+        {signedIn ? ' Conservé 90 jours, exportable et supprimable.' : ' Sans compte, rien n’est conservé.'}
+      </p>
+    </div>
   );
 }

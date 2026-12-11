@@ -25,9 +25,9 @@
 }
 
 @theme inline {
-  --font-display: 'Archivo', system-ui, sans-serif;
-  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-zt-display), 'Archivo', system-ui, sans-serif;
+  --font-sans: var(--font-zt-sans), 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: var(--font-zt-mono), 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-velvet: #1a4d4f;
   --color-wood-dark: #b5652a;
   --color-wood-text: #8c4e1f;
@@ -45,4 +45,161 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-velvet);
   outline-offset: 3px;
+}
+
+/* ───────── ZOS v2 — système éditorial (aligné sur les lead magnets v2) ───────── */
+:root {
+  --zt-page: #fcfcfb;
+  --zt-etabli: #f3f5f4;
+  --zt-trait: #e2e6e5;
+  --zt-gris: #66716f;
+  --zt-encre-douce: #3f4a4a;
+  --zt-encre: #0f1a1b;
+  --zt-velours: #1a4d4f;
+  --zt-bois-clair: #d99459;
+  --zt-bois: #b5652a;
+  --zt-bois-texte: #8c4e1f;
+  --zt-rouge: #a8321f;
+}
+
+body {
+  color: var(--zt-encre-douce);
+  background: var(--zt-page);
+}
+
+.zt-display {
+  font-family: var(--font-display);
+  color: var(--zt-encre);
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+.zt-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--zt-bois-texte);
+}
+
+.zt-label-velours {
+  color: var(--zt-velours);
+}
+
+.zt-muted {
+  color: var(--zt-gris);
+}
+
+/* Règle graduée des documents v2 (repère bois tous les 32 px). */
+.zt-rule {
+  height: 9px;
+  width: 100%;
+  background:
+    repeating-linear-gradient(90deg, var(--zt-bois) 0 1px, transparent 1px 32px) bottom / 100% 9px no-repeat,
+    repeating-linear-gradient(90deg, var(--zt-trait) 0 1px, transparent 1px 8px) bottom / 100% 4px no-repeat;
+  border-bottom: 1px solid var(--zt-trait);
+}
+
+/* Logo « bulle » ZED TECH. */
+.zt-bulle {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--zt-velours);
+}
+.zt-bulle::before,
+.zt-bulle::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  width: 12px;
+  height: 2.6px;
+}
+.zt-bulle::before {
+  top: 7px;
+  background: var(--zt-page);
+}
+.zt-bulle::after {
+  top: 16.4px;
+  background: var(--zt-bois-clair);
+}
+.zt-bulle > i {
+  position: absolute;
+  left: 14.4px;
+  top: 8px;
+  width: 2.6px;
+  height: 9.8px;
+  background: var(--zt-page);
+  transform: skewX(-28deg);
+}
+
+/* Contrôles tactiles maison (aucun contrôle natif). */
+.zt-press {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.zt-press:active {
+  transform: scale(0.98);
+}
+
+.zt-textarea {
+  width: 100%;
+  min-height: 132px;
+  resize: vertical;
+  border: 1px solid var(--zt-trait);
+  border-radius: 14px;
+  background: #fff;
+  padding: 14px 16px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--zt-encre);
+}
+.zt-textarea.zt-textarea-compact {
+  min-height: 100px;
+}
+.zt-textarea::placeholder {
+  color: #98a19f;
+}
+.zt-textarea:focus {
+  outline: none;
+  border-color: var(--zt-velours);
+  box-shadow: 0 0 0 3px rgb(26 77 79 / 0.12);
+}
+
+.zt-cta {
+  display: inline-flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  background: var(--zt-encre);
+  padding: 0 20px;
+  font-weight: 600;
+  font-size: 16px;
+  color: #fff;
+}
+.zt-cta:hover {
+  background: var(--zt-velours);
+}
+.zt-cta:disabled {
+  background: #c9d0ce;
+  color: #fff;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zt-press,
+  .zt-press:active {
+    transition: none;
+    transform: none;
+  }
 }

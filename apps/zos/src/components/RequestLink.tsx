@@ -24,13 +24,23 @@ export function RequestLink() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-      <div className="flex flex-1 flex-col gap-1">
-        <label htmlFor={id} className="text-sm">L’e-mail utilisé pour l’étude</label>
-        <Input id={id} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="camille@maboutique.fr" />
-      </div>
-      <Button type="submit" variant="secondary" disabled={busy}>Recevoir un lien d’accès</Button>
-      {msg ? <p role="status" className="text-sm sm:basis-full">{msg}</p> : null}
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <label htmlFor={id} className="text-[14px] font-medium text-[var(--zt-encre)]">L’e-mail utilisé pour l’étude</label>
+      <Input
+        id={id}
+        type="email"
+        autoComplete="email"
+        required
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder="camille@maboutique.fr"
+        className="h-12 rounded-[12px] border-[var(--zt-trait)] bg-white px-4 text-[16px]"
+      />
+      <Button type="submit" disabled={busy} className="zt-cta zt-press">
+        {busy ? 'Envoi…' : 'Recevoir un lien d’accès'}
+      </Button>
+      <p className="text-[12.5px] text-[var(--zt-gris)]">Lien valable 30 minutes, utilisable une seule fois.</p>
+      {msg ? <p role="status" className="text-[14px] text-[var(--zt-encre)]">{msg}</p> : null}
     </form>
   );
 }
