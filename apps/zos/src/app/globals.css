@@ -1,0 +1,48 @@
+@import '@zedtech/zedkit-ui/styles.css';
+@source '../../node_modules/@zedtech/zedkit-ui/src/**/*.{ts,tsx}';
+@source not '../../node_modules/@zedtech/zedkit-ui/src/**/*.test.*';
+
+/*
+ * ZED TECH — brandbook v2 (29 nov. 2026), projeté sur les jetons zedkit.
+ * 90 % neutre, 8 % velours (agir), 2 % bois (trace). Mode clair uniquement.
+ * Page #FCFCFB · Établi #F3F5F4 · Encre #0F1A1B · Velours #1A4D4F · Bois foncé #B5652A.
+ */
+:root {
+  color-scheme: light;
+  --background: 60 14% 99%;
+  --foreground: 185 28% 8%;
+  --card: 60 14% 99%;
+  --card-foreground: 185 28% 8%;
+  --primary: 182 50% 21%;
+  --primary-foreground: 60 14% 99%;
+  --secondary: 160 8% 95%;
+  --secondary-foreground: 185 28% 8%;
+  --muted: 160 8% 95%;
+  --muted-foreground: 170 5% 42%;
+  --border: 168 8% 89%;
+  --input: 170 6% 81%;
+  --ring: 182 50% 21%;
+}
+
+@theme inline {
+  --font-display: 'Archivo', system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-velvet: #1a4d4f;
+  --color-wood-dark: #b5652a;
+  --color-wood-text: #8c4e1f;
+  --color-grey: #66716f;
+  --color-bench: #f3f5f4;
+}
+
+body {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-velvet);
+  outline-offset: 3px;
+}
