@@ -57,6 +57,14 @@ export const sessions = pgTable('zos_sessions', {
   createdAt: ts('created_at').notNull().defaultNow(),
 }, (t) => [uniqueIndex('zos_sessions_hash_uq').on(t.sessionHash)]);
 
+/** Retour sur un point du tableau de bord : « C'est fait » ou « Ça ne s'applique pas » (deux données de l'étude). */
+export const pointStates = pgTable('zos_point_states', {
+  accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  constatId: text('constat_id').notNull(),
+  status: text('status', { enum: ['fait', 'non_applicable'] }).notNull(),
+  at: ts('at').notNull(),
+}, (t) => [uniqueIndex('zos_point_states_account_constat_uq').on(t.accountId, t.constatId)]);
+
 /** Une ligne par génération. Le texte n'est conservé que pour les comptes (purgé après ZOS_RETENTION_DAYS). */
 export const generations = pgTable('zos_generations', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -70,4 +78,4 @@ export const generations = pgTable('zos_generations', {
   createdAt: ts('created_at').notNull().defaultNow(),
 }, (t) => [index('zos_generations_subject_idx').on(t.subjectKey, t.createdAt)]);
 
-export const schema = { accounts, studyResponses, steps, tokens, sessions, generations };
+export const schema = { accounts, studyResponses, steps, tokens, sessions, generations, pointStates };

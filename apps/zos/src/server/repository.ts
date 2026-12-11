@@ -1,12 +1,14 @@
 import { and, count, desc, eq, gt, gte, isNull, lt, sql } from 'drizzle-orm';
 import type { Db } from './db/client';
-import { accounts, generations, sessions, steps, studyResponses, tokens } from './db/schema';
+import { IDENTIFYING_STUDY_KEYS } from '@/lib/zos/questions';
+import { accounts, generations, pointStates, sessions, steps, studyResponses, tokens } from './db/schema';
 
 export type Account = typeof accounts.$inferSelect;
 export type StudyResponse = typeof studyResponses.$inferSelect;
 export type NewStudyResponse = typeof studyResponses.$inferInsert;
 export type TokenPurpose = 'access' | 'relogin' | 'unsubscribe';
 export type Generation = typeof generations.$inferSelect;
+export type PointStatus = 'fait' | 'non_applicable';
 
 /** Port de persistance : toute la logique métier passe par cette interface (une implémentation Drizzle, Postgres ou PGlite). */
 export interface ZosRepository {
@@ -31,6 +33,8 @@ export interface ZosRepository {
   revokeSession(sessionHash: string, now: Date): Promise<void>;
   doneSteps(accountId: string): Promise<Map<number, Date>>;
   setStep(accountId: string, stepKey: number, done: boolean, now: Date): Promise<void>;
+  pointStates(accountId: string): Promise<Map<string, { status: PointStatus; at: Date }>>;
+  setPointState(accountId: string, constatId: string, status: PointStatus | null, now: Date): Promise<void>;
   countGenerationsSince(subjectKey: string, since: Date): Promise<number>;
   insertGeneration(g: typeof generations.$inferInsert): Promise<void>;
   generationsFor(accountId: string, limit: number): Promise<Generation[]>;
@@ -168,6 +172,22 @@ export class DrizzleZosRepository implements ZosRepository {
     }
   }
 
+  async pointStates(accountId: string) {
+    const rows = await this.db.select().from(pointStates).where(eq(pointStates.accountId, accountId));
+    return new Map(rows.map((r) => [r.constatId, { status: r.status, at: r.at }]));
+  }
+
+  async setPointState(accountId: string, constatId: string, status: PointStatus | null, now: Date) {
+    if (status === null) {
+      await this.db.delete(pointStates).where(and(eq(pointStates.accountId, accountId), eq(pointStates.constatId, constatId)));
+      return;
+    }
+    await this.db
+      .insert(pointStates)
+      .values({ accountId, constatId, status, at: now })
+      .onConflictDoUpdate({ target: [pointStates.accountId, pointStates.constatId], set: { status, at: now } });
+  }
+
   async countGenerationsSince(subjectKey: string, since: Date) {
     const [r] = await this.db.select({ n: count() }).from(generations).where(and(eq(generations.subjectKey, subjectKey), gte(generations.createdAt, since)));
     return Number(r?.n ?? 0);
@@ -190,7 +210,7 @@ export class DrizzleZosRepository implements ZosRepository {
     await this.db.transaction(async (tx) => {
       await tx
         .update(studyResponses)
-        .set({ accountId: null, anonymizedAt: now, study: sql`(${studyResponses.study} - 'q17_commentaire')`, utm: sql`'{}'::jsonb` })
+        .set({ accountId: null, anonymizedAt: now, study: sql`(${studyResponses.study} - ${sql.raw(`ARRAY[${IDENTIFYING_STUDY_KEYS.map((k) => `'${k}'`).join(',')}]`)}::text[])`, utm: sql`'{}'::jsonb` })
         .where(eq(studyResponses.accountId, accountId));
       await tx.delete(accounts).where(eq(accounts.id, accountId));
     });

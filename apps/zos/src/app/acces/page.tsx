@@ -50,14 +50,14 @@ export default function AccessPage() {
             <KeyRound aria-hidden size={14} strokeWidth={1.75} />
             {hasLink ? 'Lien d’accès' : 'Nouveau lien'}
           </p>
-          <h1 className="zt-display text-[28px] leading-[1.08]">Votre tableau de bord est prêt</h1>
+          <h1 className="zt-display text-[28px] leading-[1.08]">Votre tableau de bord vous attend.</h1>
           {!ready ? (
             <p className="text-[15px] text-[var(--zt-gris)]">Lecture du lien…</p>
           ) : hasLink ? (
-            <p className="text-[15px] leading-relaxed text-[var(--zt-encre-douce)]">Votre score et vos 3 priorités sont déjà dedans.</p>
+            <p className="text-[15px] leading-relaxed text-[var(--zt-encre-douce)]">Votre score, vos 3 points et votre premier test de 30 secondes sont déjà dedans.</p>
           ) : (
             <p className="text-[15px] leading-relaxed text-[var(--zt-encre-douce)]">
-              {state === 'error' ? 'Ce lien a déjà servi ou a expiré.' : 'Aucun lien d’accès détecté.'} Recevez-en un nouveau.
+              {state === 'error' ? 'Ce lien a déjà servi ou a expiré.' : 'Aucun lien d’accès détecté.'} Recevez-en un nouveau : il arrive en moins d’une minute.
             </p>
           )}
         </div>
@@ -67,7 +67,7 @@ export default function AccessPage() {
               {state === 'busy' ? 'Ouverture…' : 'Ouvrir mon tableau de bord'}
               {state === 'busy' ? null : <ArrowRight aria-hidden size={18} strokeWidth={1.75} />}
             </Button>
-            <p className="text-center text-[12.5px] text-[var(--zt-gris)]">Ce lien ne fonctionne qu’une fois.</p>
+            <p className="text-center text-[12.5px] text-[var(--zt-gris)]">Ce lien ne sert qu’une fois. Il vous garde connecté 30 jours sur ce téléphone.</p>
           </div>
         ) : null}
         {ready && !hasLink ? <RequestLink /> : null}

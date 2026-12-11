@@ -1,4 +1,4 @@
-import { PILLARS, SCORED_QUESTIONS, type Pillar, type ScoredAnswers } from './questions';
+import { PILLARS, SCORED_QUESTIONS, pointsFor, type Pillar, type ScoredAnswers } from './questions';
 
 export type Level = 'renforcer' | 'en_route' | 'solide' | 'non_note';
 
@@ -32,7 +32,7 @@ export const LEVEL_TEXTS: Record<Level, string> = {
 };
 
 export const SCORE_EXPLANATION =
-  'Chaque question notée vaut 1 point si vous avez répondu oui. « Non » et « Je ne sais pas » valent 0 : si vous ne savez pas, c’est déjà une information. « Pas de pub » et « Pas testé » ne comptent pas : la question est retirée du calcul, et le maximum baisse d’autant. Les seuils : moins de 45 % = à renforcer, 45 à 74 % = en route, 75 % et plus = solide. Les 3 constats sont choisis dans un ordre fixe, le même pour tout le monde : du point qui fait perdre le plus de visiteurs déjà là, à celui qui en fait gagner de nouveaux. Le score dit où vous en êtes sur ces 12 points, pas ce que vaut votre boutique.';
+  'Chaque question notée vaut 1 point si votre réponse est positive (« Oui », une pub qui mène à la fiche du produit ou à une page faite pour elle, une commande sur téléphone ce mois-ci). « Non » et « Je ne sais pas » valent 0 : si vous ne savez pas, c’est déjà une information. « Pas de pub » et « Pas vérifié » (pour les tests Google et ChatGPT) ne comptent pas : la question est retirée du calcul, et le maximum baisse d’autant. Les seuils : moins de 45 % = à renforcer, 45 à 74 % = en route, 75 % et plus = solide. Vos 3 points sont choisis en croisant vos réponses : d’abord les combinaisons qui en disent le plus (par exemple une pub qui mène à l’accueil sans seuil connu), puis un ordre fixe, du point qui fait perdre le plus de visiteurs déjà là à celui qui en fait gagner de nouveaux. Le score dit où vous en êtes sur ces 12 points, pas ce que vaut votre boutique.';
 
 /** Seuils en entiers (pas d'arrondi) : < 45 % à renforcer, 45–74 % en route, ≥ 75 % solide. */
 export function levelFor(points: number, max: number): Level {
@@ -44,7 +44,7 @@ export function levelFor(points: number, max: number): Level {
 
 /**
  * Recalcul serveur, formule transparente (Pack §3.2) :
- * maximum initial 4 par pilier ; « Oui » = +1 ; « Pas de pub » / « Pas testé » (selon la question) = max − 1 ;
+ * maximum initial 4 par pilier ; réponse positive = +1 ; « Pas de pub » / « Pas vérifié » (selon la question) = max − 1 ;
  * réponse absente = 0 (comme « Non »).
  */
 export function computeScore(answers: ScoredAnswers): Score {
@@ -54,10 +54,10 @@ export function computeScore(answers: ScoredAnswers): Score {
     p3: { points: 0, max: 0 },
   };
   for (const q of SCORED_QUESTIONS) {
-    const a = answers[q.id];
-    if (a && q.excluded.includes(a)) continue;
+    const pts = pointsFor(q, answers[q.id]);
+    if (pts === null) continue;
     acc[q.pillar].max += 1;
-    if (a === 'oui') acc[q.pillar].points += 1;
+    acc[q.pillar].points += pts;
   }
   const pillars = Object.fromEntries(
     (Object.keys(acc) as Pillar[]).map((p) => [

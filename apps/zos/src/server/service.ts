@@ -1,17 +1,19 @@
-import { pickConstats, type Constat } from '@/lib/zos/constats';
+import { orient, type Constat } from '@/lib/zos/constats';
 import { generateToken, hashToken, hmacBase64url, isWellFormedToken, verifyTallySignature } from '@/lib/zos/crypto';
 import { demoHook, HOOK_INPUT_MAX, HOOK_INPUT_MIN, type HookResult, type HookStyle } from '@/lib/zos/hooks';
 import { scrubPii } from '@/lib/zos/pii';
-import type { ScoredAnswers } from '@/lib/zos/questions';
+import { readProfile } from '@/lib/zos/profile';
+import { upgradeAnswers } from '@/lib/zos/questions';
+import { planFiches, type PlannedFiche } from '@/lib/zos/sequence';
 import { computeScore, hasTallyMismatch, type Score } from '@/lib/zos/scoring';
-import { buildProgress, validateStepToggle, type StepState } from '@/lib/zos/steps';
+import { buildProgress, POINT_ONE_STEP, validateStepToggle, type StepState } from '@/lib/zos/steps';
 import { parseTallySubmission } from '@/lib/zos/tally';
 import { DAY_MS, MINUTE_MS, startOfParisDay } from '@/lib/zos/time';
 import type { Config } from './config';
 import { accessEmail } from './emails';
 import type { HookModel } from './llm';
 import type { Mailer } from './mailer';
-import type { Account, StudyResponse, ZosRepository } from './repository';
+import type { Account, PointStatus, StudyResponse, ZosRepository } from './repository';
 
 export interface Deps {
   repo: ZosRepository;
@@ -30,6 +32,15 @@ export interface DashboardData {
   account: { firstName: string | null; email: string; marketingOptIn: boolean };
   score: Score | null;
   constats: Constat[];
+  /** Ligne « Votre porte » (q16 / q13), null si rien ne la justifie. */
+  porte: string | null;
+  priorityNote: string | null;
+  /** Moins de 100 commandes par mois (ou pas encore) : les tests parlent d'avant/après, jamais d'A/B. */
+  smallShop: boolean;
+  /** Retour par point : « C'est fait » / « Ça ne s'applique pas ». */
+  pointStates: Record<string, PointStatus>;
+  /** Calendrier des 4 fiches espacées ; `emailsEnabled` = false en avant-première (rien ne part). */
+  fiches: { items: PlannedFiche[]; emailsEnabled: boolean; optedOut: boolean };
   steps: StepState[];
   doneCount: number;
   quota: { used: number; limit: number };
@@ -72,14 +83,15 @@ export class ZosService {
   private async sendAccessEmail(account: Account, response: StudyResponse | null, kind: 'report' | 'relogin') {
     const ttl = kind === 'report' ? this.cfg.ZOS_ACCESS_LINK_TTL_DAYS * DAY_MS : this.cfg.ZOS_RELOGIN_LINK_TTL_MINUTES * MINUTE_MS;
     const token = await this.issueToken(account.id, kind === 'report' ? 'access' : 'relogin', ttl);
-    const answers = (response?.scored ?? {}) as ScoredAnswers;
+    const answers = upgradeAnswers(response?.scored as Record<string, unknown> | undefined);
     const score = computeScore(answers);
+    const { constats } = orient(answers, readProfile(response?.study as Record<string, unknown> | undefined));
     await this.d.mailer.send(
       accessEmail({
         email: account.email,
         firstName: account.firstName,
         scores: { p1: score.pillars.p1, p2: score.pillars.p2, p3: score.pillars.p3 },
-        constats: pickConstats(answers),
+        constats,
         accessUrl: this.accessUrl(token),
         unsubscribeUrl: await this.unsubscribeUrl(account.id),
         ttlDays: this.cfg.ZOS_ACCESS_LINK_TTL_DAYS,
@@ -122,7 +134,7 @@ export class ZosService {
       p3: score.pillars.p3.points, p3Max: score.pillars.p3.max,
       total: score.total, totalMax: score.totalMax,
       tallyScoreMismatch: hasTallyMismatch(score, s.calculated),
-      priorities: pickConstats(s.scored).map((c) => c.questionId),
+      priorities: orient(s.scored, readProfile(s.study)).constats.map((c) => c.id),
       utm: s.hidden,
     });
     if (!inserted) return { status: 200, body: { ok: true, duplicate: true, emailed: false } };
@@ -178,12 +190,24 @@ export class ZosService {
 
   async dashboard(account: Account): Promise<DashboardData> {
     const response = await this.d.repo.latestResponseFor(account.id);
-    const answers = (response?.scored ?? null) as ScoredAnswers | null;
-    const progress = buildProgress(await this.d.repo.doneSteps(account.id), response?.respondedAt ?? account.createdAt);
+    const answers = response ? upgradeAnswers(response.scored as Record<string, unknown>) : null;
+    const profile = readProfile(response?.study as Record<string, unknown> | undefined);
+    const orientation = answers ? orient(answers, profile) : { constats: [], porte: null, priorityNote: null };
+    const [done, states] = await Promise.all([this.d.repo.doneSteps(account.id), this.d.repo.pointStates(account.id)]);
+    const progress = buildProgress(done, response?.respondedAt ?? account.createdAt);
     return {
       account: { firstName: account.firstName, email: account.email, marketingOptIn: account.marketingOptIn },
       score: answers ? computeScore(answers) : null,
-      constats: answers ? pickConstats(answers) : [],
+      constats: orientation.constats,
+      porte: orientation.porte,
+      priorityNote: orientation.priorityNote,
+      smallShop: profile.taille === 'aucune' || profile.taille === 'moins_100',
+      pointStates: Object.fromEntries([...states.entries()].map(([k, v]) => [k, v.status])),
+      fiches: {
+        items: response ? planFiches(orientation.constats, response.respondedAt) : [],
+        emailsEnabled: this.cfg.ZOS_SEQUENCE_EMAILS === 'on',
+        optedOut: account.emailOptOut,
+      },
       steps: progress.steps,
       doneCount: progress.doneCount,
       quota: await this.quotaFor(`account:${account.id}`, this.cfg.ZOS_DAILY_QUOTA),
@@ -196,6 +220,21 @@ export class ZosService {
     const err = validateStepToggle(stepKey);
     if (err) return { ok: false as const, error: err };
     await this.d.repo.setStep(account.id, stepKey, done, this.now());
+    return { ok: true as const };
+  }
+
+  /**
+   * PATCH /api/dashboard/points : « C'est fait » / « Ça ne s'applique pas » / annuler (null).
+   * « C'est fait » sur le point n° 1 coche réellement l'étape 4 sur 10.
+   */
+  async setPointState(account: Account, constatId: unknown, status: unknown) {
+    if (typeof constatId !== 'string' || (status !== 'fait' && status !== 'non_applicable' && status !== null)) return { ok: false as const, error: 'invalid_input' };
+    const current = (await this.dashboard(account)).constats;
+    const index = current.findIndex((c) => c.id === constatId);
+    if (index < 0) return { ok: false as const, error: 'unknown_point' };
+    const now = this.now();
+    await this.d.repo.setPointState(account.id, constatId, status, now);
+    await this.d.repo.setStep(account.id, POINT_ONE_STEP + index, status === 'fait', now);
     return { ok: true as const };
   }
 

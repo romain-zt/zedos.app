@@ -14,6 +14,10 @@ interface Props {
   /** Titre visible (accueil) ; absent dans le tableau de bord où la section porte déjà son étiquette. */
   title?: string;
   labelledBy?: string;
+  /** Sous-titre sous le titre (accueil). */
+  subtitle?: string;
+  /** Contenu affiché entre le titre et le champ (accueil : exemple avant/après). */
+  intro?: React.ReactNode;
   /** Version resserrée pour le tableau de bord. */
   compact?: boolean;
 }
@@ -35,7 +39,7 @@ const STYLE_HINTS: Record<HookStyle, string> = {
   recit: 'Avant, après',
 };
 
-export function HookTool({ signedIn, initialQuota, title, labelledBy, compact = false }: Props) {
+export function HookTool({ signedIn, initialQuota, title, subtitle, intro, labelledBy, compact = false }: Props) {
   const inputId = useId();
   const [text, setText] = useState('');
   const [style, setStyle] = useState<HookStyle>('direct');
@@ -82,9 +86,10 @@ export function HookTool({ signedIn, initialQuota, title, labelledBy, compact = 
       {title ? (
         <div className="flex flex-col gap-2">
           <h1 className="zt-display text-[28px] leading-[1.08]">{title}</h1>
-          <p className="text-[15px] leading-snug text-[var(--zt-gris)]">Décrivez votre produit, choisissez un ton.</p>
+          <p className="text-[15px] leading-snug text-[var(--zt-gris)]">{subtitle ?? 'Décrivez votre produit, choisissez un ton.'}</p>
         </div>
       ) : null}
+      {intro}
 
       <div className="flex flex-col gap-2.5">
         <label htmlFor={inputId} className="sr-only">Décrivez votre produit ou votre pub</label>
@@ -94,7 +99,7 @@ export function HookTool({ signedIn, initialQuota, title, labelledBy, compact = 
           onChange={(e) => setText(e.target.value)}
           maxLength={HOOK_INPUT_MAX}
           rows={4}
-          placeholder="Ex. : bougies coulées à la main, cire de colza, 40 h de combustion…"
+          placeholder="Ex. : bougies coulées à la main, cire de colza, 40 h de combustion"
           className={compact ? 'zt-textarea zt-textarea-compact' : 'zt-textarea'}
         />
         <div className="flex flex-wrap gap-2" role="group" aria-label="Exemples à essayer">
@@ -156,8 +161,9 @@ export function HookTool({ signedIn, initialQuota, title, labelledBy, compact = 
       ) : null}
 
       <p className="text-[12.5px] leading-snug text-[var(--zt-gris)]">
-        E-mails et téléphones retirés avant l’envoi. Une URL n’est pas visitée.
-        {signedIn ? ' Conservé 90 jours, exportable et supprimable.' : ' Sans compte, rien n’est conservé.'}
+        {signedIn
+          ? 'E-mails et téléphones retirés avant l’envoi. Une URL n’est pas visitée. Conservé 90 jours, exportable et supprimable.'
+          : `Assistant IA · ${quota?.limit ?? 3} essais par jour sans compte · rien n’est conservé · e-mails et téléphones retirés avant l’envoi.`}
       </p>
     </div>
   );

@@ -1,5 +1,6 @@
 import { PILLARS, type Pillar } from '@/lib/zos/questions';
 import type { Constat } from '@/lib/zos/constats';
+import { FICHE_SIGNOFF, SEQUENCE_ANNOUNCE } from '@/lib/zos/sequence';
 import type { MailMessage } from './mailer';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -25,11 +26,14 @@ export function accessEmail(input: {
           'Merci d’avoir répondu. Voici votre résultat, tel que vous l’avez vu à l’écran, et la suite.', '',
           'Vos trois étapes',
           ...(Object.keys(PILLARS) as Pillar[]).map((p) => `${PILLARS[p]} : ${input.scores[p].points} sur ${input.scores[p].max}`), '',
-          'Vous avez fait 3 étapes sur 10 : le diagnostic. La suivante, c’est vos 3 constats.', '',
-          'Par où commencer',
-          ...input.constats.map((c, i) => `${i + 1}. ${c.text} Test ${c.testDuration} : ${c.test}`), '',
+          'Vous avez fait 3 étapes sur 10 : le diagnostic. La 4e, c’est votre point n° 1.', '',
+          ...(input.constats[0]
+            ? ['Par où commencer : le point n° 1', input.constats[0].text, `Test ${input.constats[0].testDuration} : ${input.constats[0].test}`, '']
+            : ['Rien à corriger en priorité sur ces points. On vous le dit.', '']),
+          'Ensuite', SEQUENCE_ANNOUNCE, '',
           `Votre tableau de bord (score et priorités déjà dedans), sans mot de passe — lien valable ${validity}, utilisable une fois :`,
-          input.accessUrl,
+          input.accessUrl, '',
+          FICHE_SIGNOFF,
         ]
       : [hello, '', `Voici votre lien d’accès à votre tableau de bord, valable ${validity} et utilisable une fois :`, input.accessUrl, '', 'Vous n’avez rien demandé ? Ignorez ce message : rien ne se passe sans clic.'];
   lines.push('', 'Ne plus recevoir d’e-mails, ou supprimer vos données en un clic :', input.unsubscribeUrl, '', '— Romain, ZED TECH');

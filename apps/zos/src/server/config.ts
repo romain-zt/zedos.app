@@ -24,6 +24,8 @@ const schema = z.object({
   ZOS_ACCESS_LINK_TTL_DAYS: intFrom(7),
   ZOS_RELOGIN_LINK_TTL_MINUTES: intFrom(30),
   ZOS_SESSION_TTL_DAYS: intFrom(30),
+  /** Séquence des 4 fiches espacées : coupée par défaut (avant-première). Rien ne part tant que ce n'est pas « on ». */
+  ZOS_SEQUENCE_EMAILS: z.enum(['on', 'off']).default('off'),
 });
 
 export type Config = z.infer<typeof schema>;

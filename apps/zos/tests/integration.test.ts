@@ -39,11 +39,11 @@ describe('Webhook Tally (contrat)', () => {
     const mail = ctx.mailer.sent[0]!;
     expect(mail.to.email).toBe('camille@maboutique.fr');
     expect(mail.text).toContain('https://zedos.app/acces#token=');
-    expect(mail.text).toContain('La boutique sur téléphone : 2 sur 4');
+    expect(mail.text).toContain('Votre boutique sur téléphone : 2 sur 4');
     expect(mail.html).not.toMatch(/<img/i);
     expect(mail.unsubscribeUrl).toMatch(/^https:\/\/zedos\.app\/desinscription\?t=/);
     const stored = await ctx.repo.findResponseBySubmissionId('sub_1');
-    expect(stored?.priorities).toEqual(['q6_frais', 'q8_paiement']);
+    expect(stored?.priorities).toEqual(['x_frais_et_paiement']);
     expect(stored).not.toHaveProperty('rawPayload');
   });
 
@@ -125,7 +125,7 @@ describe('Tableau de bord', () => {
     let d = await ctx.service.dashboard(ctx.account);
     expect(d.doneCount).toBe(3);
     expect(d.score?.pillars.p2).toMatchObject({ points: 2, max: 4 });
-    expect(d.constats.map((c) => c.questionId)).toEqual(['q6_frais', 'q8_paiement']);
+    expect(d.constats.map((c) => c.id)).toEqual(['x_frais_et_paiement']);
     expect(await ctx.service.toggleStep(ctx.account, 2, false)).toEqual({ ok: false, error: 'locked_step' });
     await ctx.service.toggleStep(ctx.account, 4, true);
     await ctx.service.toggleStep(ctx.account, 7, true);
@@ -133,6 +133,64 @@ describe('Tableau de bord', () => {
     expect(d.doneCount).toBe(5);
     await ctx.service.toggleStep(ctx.account, 7, false);
     expect((await ctx.service.dashboard(ctx.account)).doneCount).toBe(4);
+  });
+});
+
+describe('Tableau de bord v3 : point n° 1, porte, fiches', () => {
+  const v3 = tallyPayload(
+    { ...ALL('Oui'), q1: 'Sur l’accueil ou une collection', q11: 'Non', q5: 'Jamais', q7: 'Non', q3: 'Pas vérifié' },
+    { submissionId: 'sub_v3', study: { q13: 'Moins de 100 commandes par mois', q14: 'Que plus de visiteurs achètent', q15: 'Le temps', q16: 'Seul, avec des tutos', q17: 'maboutique.fr', q18: 'Le panier sur téléphone' } },
+  );
+
+  it('constats croisés, porte, calendrier J0/J+2/J+4/J+7 avec envois coupés ; e-mail J0 = point n° 1 seul', async () => {
+    const ctx = await setup();
+    await submit(ctx, v3);
+    const mail = ctx.mailer.sent[0]!;
+    expect(mail.text).toContain('Par où commencer : le point n° 1');
+    expect(mail.text).toContain('une fiche tous les 2 jours, 4 en tout');
+    expect(mail.text).toContain('Répondez à ce mail avec une capture');
+    const s = await ctx.service.consumeMagicLink(tokenFromMail(mail.text));
+    const account = (await ctx.service.authenticate(s!.sessionToken))!;
+    const d = await ctx.service.dashboard(account);
+    expect(d.constats.map((c) => c.id)).toEqual(['x_accueil_sans_seuil', 'x_jamais_commande', 'q7_avis']);
+    expect(d.porte).toMatch(/sans développeur/);
+    expect(d.smallShop).toBe(true);
+    expect(d.fiches.emailsEnabled).toBe(false);
+    expect(d.fiches.items.map((f) => [f.day, f.fiche])).toEqual([[0, 3], [2, 2], [4, 1], [7, 4]]);
+  });
+
+  it('« C’est fait » sur le point n° 1 coche l’étape 4 ; « Ça ne s’applique pas » est enregistré ; annuler décoche', async () => {
+    const ctx = await setup();
+    await submit(ctx, v3);
+    const s = await ctx.service.consumeMagicLink(tokenFromMail(ctx.mailer.sent[0]!.text));
+    const account = (await ctx.service.authenticate(s!.sessionToken))!;
+    expect(await ctx.service.setPointState(account, 'x_accueil_sans_seuil', 'fait')).toEqual({ ok: true });
+    let d = await ctx.service.dashboard(account);
+    expect(d.pointStates).toEqual({ x_accueil_sans_seuil: 'fait' });
+    expect(d.doneCount).toBe(4);
+    expect(d.steps[3]).toMatchObject({ key: 4, done: true });
+    await ctx.service.setPointState(account, 'q7_avis', 'non_applicable');
+    d = await ctx.service.dashboard(account);
+    expect(d.pointStates.q7_avis).toBe('non_applicable');
+    expect(d.doneCount).toBe(4);
+    await ctx.service.setPointState(account, 'x_accueil_sans_seuil', null);
+    d = await ctx.service.dashboard(account);
+    expect(d.doneCount).toBe(3);
+    expect(await ctx.service.setPointState(account, 'q99_inconnu', 'fait')).toEqual({ ok: false, error: 'unknown_point' });
+    expect(await ctx.service.setPointState(account, 'q7_avis', 'peut-etre')).toEqual({ ok: false, error: 'invalid_input' });
+  });
+
+  it('suppression : URL et texte libre effacés de la réponse anonymisée', async () => {
+    const ctx = await setup();
+    await submit(ctx, v3);
+    const s = await ctx.service.consumeMagicLink(tokenFromMail(ctx.mailer.sent[0]!.text));
+    const account = (await ctx.service.authenticate(s!.sessionToken))!;
+    await ctx.service.setPointState(account, 'q7_avis', 'fait');
+    await ctx.service.deleteAccount(account);
+    const resp = await ctx.repo.findResponseBySubmissionId('sub_v3');
+    expect(resp?.study).not.toHaveProperty('q17_url');
+    expect(resp?.study).not.toHaveProperty('q18_regarder');
+    expect(resp?.study).toHaveProperty('q13_taille');
   });
 });
 

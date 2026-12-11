@@ -22,7 +22,7 @@ export function HomeAccess({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="border-t border-[var(--zt-trait)] pt-2">
       <Disclosure open={open} onToggle={() => setOpen((v) => !v)} controls="home-access">
-        Déjà fait l’étude ? Accéder à mon tableau de bord
+        Vous avez répondu à l’étude ? Retrouver mon tableau de bord
       </Disclosure>
       {open ? (
         <div id="home-access" className="pt-3">
